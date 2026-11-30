@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SignBridge"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>SignBridge – Sign Language Translator</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mut:#5d6578;--pri:#4f46e5;--pri2:#eef0ff;--bd:#dfe3ee;--red:#d93025}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12141c;--card:#1b1f2b;--tx:#eef0f7;--mut:#9aa3b8;--pri:#8b85ff;--pri2:#26285a;--bd:#2c3243}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12141c;--card:#1b1f2b;--tx:#eef0f7;--mut:#9aa3b8;--pri:#8b85ff;--pri2:#26285a;--bd:#2c3243}
+:root[data-theme="contrast"]{color-scheme:dark;--bg:#000;--card:#000;--tx:#fff;--mut:#ffe600;--pri:#ffe600;--pri2:#222;--bd:#fff}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:920px;margin:0 auto;padding:14px 14px 90px}.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px);background:var(--card);border-top:1px solid var(--bd);grid-template-columns:repeat(5,1fr)}.tab{font-size:.72rem;padding:8px 2px;border-radius:10px}.b,.k,.ph,.tab{min-height:44px}
+h1{font-size:1.6rem;margin:6px 0 0}p.sub{color:var(--mut);margin:0 0 12px}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-bottom:12px}
+.tab{padding:10px 6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-selected=true]{background:var(--pri);color:var(--bg);border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:1.05rem;margin:0 0 8px}
+textarea,input[type=text],input[type=search],select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.b{padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--pri2);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.p{background:var(--pri);color:var(--bg);border-color:var(--pri)}.r{background:var(--red);color:#fff;border-color:var(--red)}
+.signs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.s{width:108px;min-height:128px;border:2px solid var(--bd);border-radius:14px;padding:8px;text-align:center;background:var(--bg);transition:.2s}
+.s.on{border-color:var(--pri);background:var(--pri2);transform:scale(1.06)}
+.s .big{font-size:2.3rem;line-height:1.2}.s .w{font-weight:700;font-size:.9rem}.s .h{font-size:.72rem;color:var(--mut)}
+.word{width:100%;display:flex;gap:10px;flex-wrap:wrap}
+video{width:100%;max-height:300px;border-radius:12px;background:#000;display:none;transform:scaleX(-1)}
+.out{min-height:56px;padding:12px;border-radius:12px;background:var(--bg);border:1px dashed var(--bd);font-size:1.3rem;font-weight:600;word-break:break-word}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.k,.ph{padding:9px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.k{min-width:42px}.ph{border-radius:999px}
+.note{font-size:.85rem;color:var(--mut);margin-top:6px}.hide{display:none}
+.stat{font-size:1.15rem;font-weight:700;padding:8px 0}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--bd);border-radius:999px;margin:3px;background:var(--pri2)}
+.chip button{border:0;background:none;color:var(--tx);cursor:pointer;font-size:1rem}
+.log{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.m{padding:10px 12px;border-radius:12px;max-width:85%;border:1px solid var(--bd)}
+.m.heard{background:var(--pri2);align-self:flex-start}.m.me{background:var(--card);align-self:flex-end}
+.m small{display:block;color:var(--mut);font-size:.72rem}
+#big{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+#bigt{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(2rem,8vw,5rem);line-height:1.15;overflow:auto;word-break:break-word}
+#big.flash{animation:fl .6s infinite alternate}@keyframes fl{from{background:var(--bg)}to{background:var(--red);color:#fff}}
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+label.f{display:block;margin-top:10px;font-weight:600}
+</style>
+<style>
+:root{
+  --brand:#6256d9;
+  --brand-strong:#4d43bd;
+  --brand-soft:#eeeafd;
+  --surface:#ffffff;
+  --surface-2:#f7f8fc;
+  --shadow:0 18px 45px rgba(36,41,73,.08);
+  --soft-shadow:0 8px 24px rgba(36,41,73,.07);
+}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(98,86,217,.14), transparent 25rem),
+    radial-gradient(circle at 92% 12%, rgba(73,169,191,.11), transparent 22rem),
+    radial-gradient(circle at 50% 100%, rgba(98,86,217,.07), transparent 30rem),
+    var(--bg);
+}
+body::before,
+body::after{
+  content:"";
+  position:fixed;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:50%;
+  filter:blur(.2px);
+}
+body::before{
+  width:330px;
+  height:330px;
+  right:-190px;
+  top:130px;
+  border:70px solid rgba(98,86,217,.055);
+}
+body::after{
+  width:220px;
+  height:220px;
+  left:-130px;
+  bottom:90px;
+  background:rgba(73,169,191,.055);
+}
+.wrap{
+  max-width:1180px;
+  margin:0 auto;
+  padding:0 24px 48px;
+}
+.app-header{
+  min-height:106px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  padding:24px 4px 16px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.brand-mark{
+  width:48px;
+  height:48px;
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  border-radius:16px;
+  color:#fff;
+  background:linear-gradient(135deg,#776be8,#4d43bd);
+  box-shadow:0 10px 24px rgba(98,86,217,.25);
+  font-size:1.55rem;
+}
+.app-header h1{
+  margin:0;
+  font-size:1.55rem;
+  letter-spacing:-.03em;
+  line-height:1.15;
+}
+.sub{
+  margin:4px 0 0;
+  font-size:.88rem;
+}
+.header-actions{
+  flex:0 0 auto;
+}
+.tabs{
+  position:sticky;
+  top:10px;
+  z-index:30;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:6px;
+  width:100%;
+  margin:0 0 20px;
+  padding:7px;
+  border:1px solid rgba(223,227,238,.9);
+  border-radius:18px;
+  background:rgba(255,255,255,.88);
+  backdrop-filter:blur(16px);
+  box-shadow:var(--soft-shadow);
+}
+.welcome-strip{
+  position:relative;
+  min-height:220px;
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  margin:0 0 16px;
+  border-radius:22px;
+  background:
+    linear-gradient(105deg,rgba(53,45,142,.96) 0%,rgba(98,86,217,.88) 48%,rgba(98,86,217,.18) 75%),
+    url("assets/signbridge-hero.svg") right 38% / contain no-repeat,
+    #6256d9;
+  box-shadow:0 20px 45px rgba(77,67,189,.16);
+  color:#fff;
+}
+.welcome-strip::after{
+  content:"";
+  position:absolute;
+  width:260px;
+  height:260px;
+  right:-30px;
+  top:-70px;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:50%;
+  box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 68px rgba(255,255,255,.025);
+}
+.welcome-copy{
+  position:relative;
+  z-index:2;
+  max-width:560px;
+  padding:34px 38px;
+}
+.welcome-copy .eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:8px;
+  padding:5px 10px;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;
+  background:rgba(255,255,255,.10);
+  font-size:.76rem;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.welcome-copy h2{
+  margin:0 0 8px;
+  font-size:clamp(1.55rem,3vw,2.25rem);
+  line-height:1.08;
+  letter-spacing:-.04em;
+}
+.welcome-copy p{
+  max-width:430px;
+  margin:0;
+  color:rgba(255,255,255,.82);
+  font-size:.94rem;
+}
+.home-highlights{
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(150px,.65fr));
+  gap:12px;
+  margin:0 0 16px;
+}
+.quick-start{
+  min-height:118px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  border:1px solid rgba(223,227,238,.82);
+  border-radius:18px;
+  padding:18px;
+  background:rgba(255,255,255,.92);
+  box-shadow:var(--soft-shadow);
+}
+.quick-start h3{margin:0 0 5px;font-size:1rem}
+.quick-start p{margin:0 0 12px;color:var(--mut);font-size:.82rem}
+.quick-actions{display:flex;gap:8px;flex-wrap:wrap}
+.quick-action{
+  min-height:38px;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid var(--bd);
+  border-radius:10px;
+  padding:8px 11px;
+  background:var(--surface-2);
+  color:var(--tx);
+  font:inherit;
+  font-size:.78rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:.18s ease;
+}
+.quick-action:hover{transform:translateY(-2px);border-color:var(--brand);color:var(--brand)}
+.highlight-card{
+  position:relative;
+  min-height:118px;
+  overflow:hidden;
+  border:1px solid rgba(223,227,238,.82);
+  border-radius:18px;
+  padding:16px;
+  background:rgba(255,255,255,.92);
+  box-shadow:var(--soft-shadow);
+}
+.highlight-card::after{
+  content:"";
+  position:absolute;
+  width:72px;height:72px;
+  right:-27px;bottom:-35px;
+  border-radius:50%;
+  background:var(--brand-soft);
+}
+.highlight-icon{
+  width:38px;height:38px;
+  display:grid;place-items:center;
+  margin-bottom:9px;
+  border-radius:12px;
+  background:var(--brand-soft);
+  font-size:1.05rem;
+}
+.highlight-card strong{display:block;font-size:.9rem}
+.highlight-card span{display:block;margin-top:3px;color:var(--mut);font-size:.75rem;line-height:1.35}
+.tab{
+  min-height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  font-size:.88rem;
+  transition:transform .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.tab:hover{background:var(--brand-soft);transform:translateY(-1px)}
+.tab[aria-selected=true]{
+  color:#fff;
+  background:linear-gradient(135deg,var(--brand),var(--brand-strong));
+  border-color:transparent;
+  box-shadow:0 8px 18px rgba(98,86,217,.22);
+}
+.card{
+  border:1px solid rgba(223,227,238,.82);
+  border-radius:20px;
+  padding:20px;
+  margin-bottom:16px;
+  background:rgba(255,255,255,.92);
+  box-shadow:var(--soft-shadow);
+}
+.card h2{
+  margin-bottom:12px;
+  font-size:1.05rem;
+  letter-spacing:-.01em;
+}
+#listen>.card:first-child{
+  background:
+    linear-gradient(135deg,rgba(98,86,217,.06),transparent 55%),
+    rgba(255,255,255,.94);
+}
+textarea,input[type=text],input[type=search],select{
+  min-height:46px;
+  border-radius:12px;
+  background:var(--surface-2);
+  border:1px solid var(--bd);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+textarea{min-height:112px}
+textarea:focus,input:focus,select:focus{
+  outline:none;
+  border-color:var(--brand);
+  box-shadow:0 0 0 3px rgba(98,86,217,.12);
+  background:#fff;
+}
+.b,.k,.ph{
+  min-height:46px;
+  border-radius:12px;
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+}
+.b:hover,.k:hover,.ph:hover{transform:translateY(-1px)}
+.p{background:linear-gradient(135deg,var(--brand),var(--brand-strong));color:#fff;box-shadow:0 8px 18px rgba(98,86,217,.16)}
+.r{box-shadow:0 8px 18px rgba(217,48,37,.12)}
+.signs{gap:12px}
+.s{
+  border-radius:16px;
+  background:var(--surface-2);
+  box-shadow:0 4px 14px rgba(36,41,73,.04);
+}
+.s.on{box-shadow:0 12px 26px rgba(98,86,217,.16)}
+.out{
+  min-height:82px;
+  display:flex;
+  align-items:center;
+  border-style:solid;
+  background:var(--surface-2);
+}
+video{max-height:420px;object-fit:cover}
+.log{max-height:420px}
+.m{max-width:min(78%,620px);box-shadow:0 4px 14px rgba(36,41,73,.05)}
+.dg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media (min-width:900px){
+  #listen,#sign{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:16px;
+  }
+  #listen>.card,#sign>.card{margin-bottom:0}
+  #sign>.card:first-child{grid-row:span 2}
+  #listen>.card:first-child{grid-column:1;grid-row:1}
+  #listen>.card:last-child{grid-column:2;grid-row:1 / span 2}
+  #sign>.card:last-child{grid-column:1 / span 2}
+}
+@media (max-width:899px){
+  .wrap{max-width:760px}
+  #listen,#sign{display:block}
+  #listen>.card,#sign>.card{margin-bottom:16px}
+  .tabs{top:8px}
+  .welcome-strip{
+    min-height:190px;
+    background:
+      linear-gradient(105deg,rgba(53,45,142,.97) 0%,rgba(98,86,217,.90) 62%,rgba(98,86,217,.30) 100%);
+  }
+  .welcome-strip::before{
+    content:"";
+    position:absolute;
+    inset:0 0 0 auto;
+    width:36%;
+    background:url("assets/signbridge-hero.svg") right center / cover no-repeat;
+    opacity:.75;
+  }
+  .welcome-copy{max-width:72%;padding:28px}
+  .home-highlights{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(100px,.6fr))}
+  .highlight-card{padding:14px}
+}
+@media (max-width:640px){
+  .wrap{padding:0 12px 30px}
+  .welcome-strip{
+    min-height:148px;
+    margin-bottom:12px;
+    border-radius:17px;
+  }
+  .welcome-strip::before{width:32%;opacity:.5}
+  .welcome-copy{max-width:78%;padding:20px}
+  .welcome-copy .eyebrow{display:none}
+  .welcome-copy h2{font-size:1.28rem}
+  .welcome-copy p{font-size:.78rem;line-height:1.35}
+  .home-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quick-start{grid-column:1/-1}
+  .highlight-card{min-height:108px}
+  .app-header{
+    min-height:82px;
+    padding:14px 2px 12px;
+  }
+  .brand-mark{width:42px;height:42px;border-radius:14px;font-size:1.35rem}
+  .app-header h1{font-size:1.25rem}
+  .sub{font-size:.78rem}
+  .header-actions #inst{min-height:40px;padding:8px 10px;font-size:.78rem}
+  .tabs{
+    grid-template-columns:repeat(5,minmax(52px,1fr));
+    overflow-x:auto;
+    border-radius:15px;
+  }
+  .tab{
+    min-height:48px;
+    padding:6px 3px;
+    font-size:.68rem;
+  }
+  .card{border-radius:16px;padding:14px}
+  .row{gap:6px}
+  .row .b{flex:1 1 45%}
+  textarea{min-height:96px}
+  .s{width:96px}
+  .m{max-width:92%}
+  .dg{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --surface:#1b1f2b;
+    --surface-2:#222735;
+  }
+}
+:root[data-theme="dark"]{--surface:#1b1f2b;--surface-2:#222735}
+:root[data-theme="contrast"]{--surface:#000;--surface-2:#111}
+#listen.hide,#sign.hide,#log.hide,#dict.hide,#set.hide{display:none!important}
+@media (max-width:640px){
+  html{scroll-padding-top:82px;scroll-padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(ellipse at 85% 2%,rgba(98,86,217,.11),transparent 19rem),
+      var(--bg);
+  }
+  .wrap{
+    width:100%;
+    max-width:520px;
+    padding:0 16px calc(106px + env(safe-area-inset-bottom,0px));
+  }
+  .app-header{
+    position:sticky;
+    top:0;
+    z-index:25;
+    min-height:74px;
+    margin:0 -16px 14px;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;
+    background:rgba(246,247,251,.9);
+    border-bottom:1px solid rgba(223,227,238,.62);
+    backdrop-filter:blur(18px);
+  }
+  .brand{gap:10px}
+  .brand-mark{
+    width:42px;
+    height:42px;
+    border-radius:14px;
+    box-shadow:0 7px 18px rgba(98,86,217,.22);
+  }
+  .app-header h1{font-size:1.16rem}
+  .sub{font-size:.72rem;line-height:1.25}
+  .tabs{
+    position:fixed;
+    inset:auto 12px calc(8px + env(safe-area-inset-bottom,0px));
+    z-index:40;
+    width:auto;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:3px;
+    margin:0;
+    padding:6px;
+    border:1px solid rgba(223,227,238,.75);
+    border-radius:20px;
+    background:rgba(255,255,255,.88);
+    box-shadow:0 12px 35px rgba(35,39,75,.18);
+    backdrop-filter:blur(20px);
+  }
+  .tab{
+    min-width:0;
+    min-height:48px;
+    padding:6px 2px;
+    border-radius:14px;
+    font-size:.65rem;
+    line-height:1.15;
+    white-space:normal;
+    text-align:center;
+  }
+  .tab[aria-selected=true]{box-shadow:0 5px 13px rgba(98,86,217,.24)}
+  .welcome-strip{
+    min-height:154px;
+    margin-bottom:12px;
+    border-radius:20px;
+    box-shadow:0 13px 28px rgba(77,67,189,.16);
+  }
+  .welcome-copy{max-width:79%;padding:20px}
+  .welcome-copy h2{font-size:1.28rem}
+  .welcome-copy p{font-size:.77rem;line-height:1.38}
+  .home-highlights{gap:9px;margin-bottom:12px}
+  .quick-start,.highlight-card{
+    border-radius:17px;
+    box-shadow:0 5px 18px rgba(36,41,73,.055);
+  }
+  .quick-start{padding:15px}
+  .quick-actions{gap:7px}
+  .quick-action{
+    min-height:42px;
+    border-radius:12px;
+    padding:8px 10px;
+    font-family:inherit;
+    font-size:.76rem;
+    font-weight:700;
+  }
+  .highlight-card{padding:13px}
+  .card{
+    margin-bottom:12px;
+    padding:16px;
+    border-radius:20px;
+    box-shadow:0 6px 22px rgba(36,41,73,.055);
+  }
+  .card h2{font-size:1rem}
+  textarea,input[type=text],input[type=search],select{min-height:48px}
+  textarea{min-height:104px}
+  .row{gap:8px}
+  .row .b{min-height:46px}
+  .b,.ph,.k{touch-action:manipulation}
+  .signs{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    padding:4px 2px 10px;
+    scroll-snap-type:x proximity;
+    scrollbar-width:thin;
+  }
+  .s{flex:0 0 96px;scroll-snap-align:start}
+  .word{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}
+  .out{border-radius:16px}
+  .log{max-height:55dvh}
+  .m{max-width:92%}
+  .dg{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+:root[data-theme="dark"] .app-header{background:rgba(18,20,28,.9);border-color:rgba(44,50,67,.8)}
+:root[data-theme="dark"] .tabs{background:rgba(27,31,43,.9);border-color:rgba(44,50,67,.8)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .app-header{background:rgba(18,20,28,.9);border-color:rgba(44,50,67,.8)}
+  :root:not([data-theme="light"]) .tabs{background:rgba(27,31,43,.9);border-color:rgba(44,50,67,.8)}
+}
+@media (hover:none){
+  .tab:hover,.b:hover,.k:hover,.ph:hover,.quick-action:hover{transform:none}
+}
+</style></head><body><div class="wrap">
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">🤟</div>
+    <div><h1>SignBridge</h1><p class="sub">Talk, type or sign. Everyone is understood.</p></div>
+  </div>
+  <div class="header-actions"><button class="b p hide" id="inst">⬇ Install app</button></div>
+</header>
+<div class="tabs" role="tablist" id="tabs">
+<button class="tab" data-t="listen" aria-selected="true">👂 To Sign</button>
+<button class="tab" data-t="sign" aria-selected="false">✋ From Sign</button>
+<button class="tab" data-t="log" aria-selected="false">💬 Chat log</button>
+<button class="tab" data-t="dict" aria-selected="false">📖 Dictionary</button>
+<button class="tab" data-t="set" aria-selected="false">⚙️ Settings</button></div>
+
+<div class="welcome-strip" id="welcome">
+  <div class="welcome-copy">
+    <span class="eyebrow">Communication, made inclusive</span>
+    <h2>Every gesture deserves to be understood.</h2>
+    <p>Speak, type, or recognize signs in a calm, accessible workspace designed for everyone.</p>
+  </div>
+</div>
+
+<div class="home-highlights" id="homeHighlights">
+  <div class="quick-start">
+    <h3>Start a conversation</h3>
+    <p>Choose the fastest way to communicate.</p>
+    <div class="quick-actions">
+      <button class="quick-action" id="quickMic">🎤 Say something</button>
+      <button class="quick-action" id="quickType">⌨️ Type a message</button>
+      <button class="quick-action" id="quickEmergency">🚨 Emergency help</button>
+    </div>
+  </div>
+  <div class="highlight-card">
+    <div class="highlight-icon">✋</div>
+    <strong>Learn signs</strong>
+    <span>Explore clear gestures and fingerspelling.</span>
+  </div>
+  <div class="highlight-card">
+    <div class="highlight-icon">💬</div>
+    <strong>Stay connected</strong>
+    <span>Keep a private conversation history.</span>
+  </div>
+  <div class="highlight-card">
+    <div class="highlight-icon">🔒</div>
+    <strong>Private by design</strong>
+    <span>Your activity stays on this device.</span>
+  </div>
+</div>
+
+<section id="listen">
+<div class="card"><h2>Say or type something</h2>
+<textarea id="inp" placeholder="Type, or press Listen and speak…">hello thank you</textarea>
+<div class="row"><button class="b r" id="mic">🎤 Listen</button><button class="b p" id="go">▶ Show in sign</button><button class="b" id="cap">🔠 Live captions</button><button class="b" id="clr">Clear</button></div>
+<label class="f">Sign speed <input type="range" id="spd" min="400" max="1800" value="900" step="100"></label>
+<div class="note" id="micnote"></div></div>
+<div class="card"><h2>Sign sequence</h2><div class="signs" id="signs"></div>
+<div class="note">Known words show a gesture. Other words are fingerspelled letter by letter with a handshape hint.</div></div>
+</section>
+
+<section id="sign" class="hide">
+<div class="card"><h2>Camera recognition</h2>
+<video id="cam" autoplay playsinline muted></video>
+<div class="row"><button class="b p" id="camBtn">📷 Start camera</button></div>
+<div class="stat" id="seen">Camera off</div>
+<div class="note" id="camnote">Teach the app the signs you or the signer use, then it recognizes them live. Use a plain background and good light. Teach a “_” sign with no hands in view so it knows when nothing is signed.</div>
+<h2 style="margin-top:12px">Teach a sign</h2>
+<div class="row"><input type="text" id="lbl" placeholder="Word or phrase, e.g. hello" style="flex:1;min-width:160px"><button class="b p" id="cap2">● Capture (hold the sign)</button></div>
+<div id="trained" style="margin-top:8px"></div></div>
+<div class="card"><h2>Message</h2><div class="out" id="out"></div>
+<div class="row"><button class="b p" id="say">🔊 Speak</button><button class="b" id="show">🖥 Show big</button><button class="b" id="sp">␣</button><button class="b" id="bk">⌫</button><button class="b" id="cl2">Clear</button><button class="b r" id="sos">🚨 Emergency</button></div></div>
+<div class="card"><h2>Quick phrases</h2><div class="row" id="phr" style="margin-top:0"></div>
+<h2 style="margin-top:14px">Fingerspelling pad</h2><div class="keys" id="keys"></div></div>
+</section>
+
+<section id="log" class="hide"><div class="card"><h2>Conversation</h2><div class="log" id="logb"><span class="note">No messages yet. What is heard or spoken appears here.</span></div>
+<div class="row"><button class="b" id="cpy">Copy</button><button class="b" id="clg">Clear log</button></div></div></section>
+
+<section id="dict" class="hide"><div class="card"><h2>Sign dictionary</h2><input type="search" id="q" placeholder="Search words or letters…"><div class="dg" id="dg" style="margin-top:10px"></div></div></section>
+
+<section id="set" class="hide"><div class="card"><h2>Settings</h2>
+<label class="f">Language (voice in and out)<select id="lang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-GH">English (Ghana)</option><option value="fr-FR">Français</option><option value="es-ES">Español</option><option value="ar-SA">العربية</option><option value="sw-KE">Kiswahili</option></select></label>
+<label class="f">Theme<select id="theme"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
+<label class="f">Text size<select id="size"><option value="16">Normal</option><option value="19">Large</option><option value="23">Extra large</option></select></label>
+<label class="f">Voice speed <input type="range" id="rate" min="0.6" max="1.4" step="0.1" value="1"></label>
+<label class="f"><input type="checkbox" id="auto"> Speak recognized signs automatically</label>
+<label class="f"><input type="checkbox" id="vib"> Vibrate when speech is heard</label>
+<div class="row"><button class="b r" id="reset">Delete trained signs</button></div>
+<div class="note">Settings and trained signs are saved on this device only. Nothing is uploaded.</div></div></section>
+</div>
+<div id="big"><div class="row" style="margin:0"><button class="b p" id="bigx">✕ Close</button><button class="b" id="bigm">🎤 Captions on/off</button></div><div id="bigt"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const ST={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const D={hello:["👋","Wave open hand"],hi:["👋","Wave open hand"],goodbye:["👋","Wave, fingers folding"],thanks:["🙏","Fingertips from chin outward"],thank:["🙏","Fingertips from chin outward"],please:["🤲","Flat hand circles on chest"],yes:["👍","Fist nods"],no:["👎","Index+middle tap thumb"],love:["🤟","I-L-Y hand, or cross arms"],help:["🆘","Fist on flat palm, lift"],sorry:["😔","Fist circles on chest"],stop:["✋","Flat hand chops palm"],water:["💧","W hand taps chin"],food:["🍽️","Fingers tap mouth"],eat:["🍽️","Fingers tap mouth"],drink:["🥤","C hand tips to mouth"],good:["👍","Flat hand from chin down"],bad:["👎","Flat hand from chin flips down"],ok:["👌","O-K handshape"],me:["👆","Point to self"],i:["👆","Point to self"],you:["👉","Point at person"],friend:["🤝","Hook index fingers"],home:["🏠","Fingertips cheek to ear"],morning:["🌅","Arm rises like the sun"],night:["🌙","Hand arcs over arm"],name:["🏷️","H hands tap twice"],doctor:["🩺","D hand taps wrist"],hospital:["🏥","H hand draws cross on arm"],where:["📍","Index finger shakes"],what:["❓","Palms up, shrug"],who:["❓","Index circles at lips"],why:["❓","Touch forehead, Y hand out"],money:["💵","Flat hand taps palm"],work:["💼","Fist taps fist"],school:["🏫","Clap hands twice"],toilet:["🚻","T hand shakes"],family:["👪","F hands circle"],mother:["👩","Thumb taps chin, 5 hand"],father:["👨","Thumb taps forehead"],happy:["😊","Flat hand brushes chest up"],sad:["😢","Hands drop down face"],pain:["🤕","Index fingers twist toward each other"],understand:["💡","Index flicks up at forehead"],again:["🔁","Bent hand taps flat palm"],wait:["⏳","Wiggling fingers, palms up"],come:["🫴","Index fingers beckon"],go:["➡️","Index fingers point forward"],deaf:["🧏","Index touches ear then mouth"],emergency:["🚨","E hand shakes"],police:["👮","C hand taps shoulder"]};
+const N=["Fist","Index up","Index+middle up","Three fingers up","Four fingers up","Open hand","Thumb+pinky out","Thumb+3 fingers up","Thumb+4 fingers up","Thumb up, fingers curled"];
+const L={A:"Fist, thumb at side",B:"Flat hand, thumb across palm",C:"Curved hand like a C",D:"Index up, others touch thumb",E:"Bent fingers, thumb under",F:"OK sign, 3 fingers up",G:"Index and thumb point sideways",H:"Two fingers point sideways",I:"Pinky up",J:"Pinky draws a J",K:"Index+middle up, thumb between",L:"Index up, thumb out",M:"Thumb under 3 fingers",N:"Thumb under 2 fingers",O:"Fingers and thumb make O",P:"K shape pointing down",Q:"G shape pointing down",R:"Cross index and middle",S:"Fist, thumb over fingers",T:"Thumb between index, middle",U:"Two fingers up together",V:"Peace sign",W:"Three fingers up",X:"Index finger hooked",Y:"Thumb and pinky out",Z:"Index draws a Z"};
+const cfg=Object.assign({lang:'en-US',theme:'auto',size:'16',rate:1,auto:false,vib:false},ST.get('sb_cfg',{}));
+function applyCfg(){const r=document.documentElement;r.style.fontSize=cfg.size+'px';if(cfg.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.theme);}
+['lang','theme','size','rate'].forEach(k=>{$(k).value=cfg[k];$(k).onchange=$(k).oninput=()=>{cfg[k]=$(k).value;if(k==='rate')cfg.rate=+$(k).value;ST.set('sb_cfg',cfg);applyCfg();};});
+['auto','vib'].forEach(k=>{$(k).checked=cfg[k];$(k).onchange=()=>{cfg[k]=$(k).checked;ST.set('sb_cfg',cfg);};});applyCfg();
+// Tabs
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));['listen','sign','log','dict','set'].forEach(s=>$(s).classList.toggle('hide',s!==t.dataset.t));const home=t.dataset.t==='listen';$('welcome').classList.toggle('hide',!home);$('homeHighlights').classList.toggle('hide',!home);});
+$('quickMic').onclick=()=>toggleMic();
+$('quickType').onclick=()=>{$('inp').focus();$('inp').select();};
+$('quickEmergency').onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==='sign'));['listen','sign','log','dict','set'].forEach(s=>$(s).classList.toggle('hide',s!== 'sign'));$('welcome').classList.add('hide');$('homeHighlights').classList.add('hide');$('sos').click();};
+// Log
+let LOG=ST.get('sb_log',[]);
+function addLog(w,t){if(!t||!t.trim())return;LOG.push({w,t:t.trim(),d:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});LOG=LOG.slice(-100);ST.set('sb_log',LOG);renderLog();}
+function renderLog(){const b=$('logb');if(!LOG.length){b.innerHTML='<span class="note">No messages yet. What is heard or spoken appears here.</span>';return;}
+b.innerHTML='';LOG.forEach(m=>{const d=document.createElement('div');d.className='m '+(m.w==='heard'?'heard':'me');const s=document.createElement('small');s.textContent=(m.w==='heard'?'Heard':'You')+' · '+m.d;const t=document.createElement('div');t.textContent=m.t;d.append(s,t);b.appendChild(d);});b.scrollTop=b.scrollHeight;}
+$('clg').onclick=()=>{LOG=[];ST.set('sb_log',LOG);renderLog();};
+$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText(LOG.map(m=>m.d+' '+m.w+': '+m.t).join('\n'));$('cpy').textContent='Copied ✓';setTimeout(()=>$('cpy').textContent='Copy',1500);}catch(e){}};
+renderLog();
+// Big display
+function big(t,flash){$('bigt').textContent=t;$('big').classList.toggle('flash',!!flash);$('big').style.display='flex';}
+$('bigx').onclick=()=>{$('big').style.display='none';$('big').classList.remove('flash');capOpen=false;speechSynthesis&&speechSynthesis.cancel();};
+// Sign sequence
+let cards=[],timer;
+function add(par,big_,w,h){const d=document.createElement('div');d.className='s';d.innerHTML='<div class="big"></div><div class="w"></div><div class="h"></div>';d.children[0].textContent=big_;d.children[1].textContent=w;d.children[2].textContent=h||'';par.appendChild(d);cards.push(d);}
+function build(text){const box=$('signs');box.innerHTML='';cards=[];
+ const words=text.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/).filter(Boolean);
+ if(!words.length){box.innerHTML='<span class="note">Your signs will appear here.</span>';return;}
+ words.forEach(w=>{if(D[w])add(box,D[w][0],w,D[w][1]);else{const wrap=document.createElement('div');wrap.style.width='100%';wrap.innerHTML='<div class="note">Fingerspell: <b></b></div>';wrap.querySelector('b').textContent=w;const g=document.createElement('div');g.className='word';
+  [...w.toUpperCase()].forEach(c=>add(g,c,c,/\d/.test(c)?N[+c]:L[c]));wrap.appendChild(g);box.appendChild(wrap);}});}
+function play(){clearInterval(timer);let i=0;cards.forEach(c=>c.classList.remove('on'));
+ timer=setInterval(()=>{cards.forEach(c=>c.classList.remove('on'));if(i>=cards.length){clearInterval(timer);return;}cards[i].classList.add('on');cards[i].scrollIntoView({block:'nearest',behavior:'smooth'});i++;},+$('spd').value);}
+$('go').onclick=()=>{build($('inp').value);play();addLog('heard',$('inp').value);};
+$('clr').onclick=()=>{$('inp').value='';build('');};
+// Speech in
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec,want=false,capOpen=false;
+function startRec(){try{rec=new SR();rec.lang=cfg.lang;rec.interimResults=true;rec.continuous=true;
+ rec.onresult=e=>{let t='',fin='';for(let i=0;i<e.results.length;i++){const r=e.results[i];t+=r[0].transcript+' ';if(r.isFinal&&i>=e.resultIndex)fin+=r[0].transcript+' ';}
+  $('inp').value=t.trim();build(t);if(capOpen)$('bigt').textContent=t.trim();if(fin){addLog('heard',fin);if(cfg.vib&&navigator.vibrate)navigator.vibrate(150);}};
+ rec.onerror=e=>{$('micnote').textContent='Microphone problem ('+e.error+'). Allow mic access or open the page in its own tab, or just type.';if(e.error==='not-allowed')want=false;};
+ rec.onend=()=>{if(want)try{rec.start()}catch(e){}else{$('mic').textContent='🎤 Listen';}};
+ rec.start();}catch(e){$('micnote').textContent='Could not start the microphone.';want=false;}}
+const NS=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SpeechRecognition;
+async function nativeMic(){if(want){want=false;try{await NS.stop()}catch(e){}$('mic').textContent='🎤 Listen';addLog('heard',$('inp').value);return;}
+ try{const p=await NS.requestPermissions();if(p.speechRecognition==='denied'){$('micnote').textContent='Microphone permission denied. Enable it in phone settings.';return;}
+  await NS.removeAllListeners();NS.addListener('partialResults',d=>{const t=(d.matches&&d.matches[0])||'';$('inp').value=t;build(t);if(capOpen)$('bigt').textContent=t;if(cfg.vib&&navigator.vibrate)navigator.vibrate(100);});
+  want=true;$('mic').textContent='⏹ Stop listening';$('micnote').textContent='Listening…';await NS.start({language:cfg.lang,partialResults:true,popup:false});}
+ catch(e){want=false;$('mic').textContent='🎤 Listen';$('micnote').textContent='Voice input unavailable. Type instead.';}}
+function toggleMic(){if(NS){nativeMic();return;}if(!SR){$('micnote').textContent='Voice input isn’t supported in this browser. Try Chrome or Edge, or type your message.';return;}
+ if(want){want=false;rec.stop();return;}want=true;$('mic').textContent='⏹ Stop listening';$('micnote').textContent='Listening…';startRec();}
+$('mic').onclick=toggleMic;
+$('cap').onclick=()=>{capOpen=true;big($('inp').value||'Listening…');if(!want)toggleMic();};
+$('bigm').onclick=toggleMic;
+// Speech out
+function speak(t){if(!('speechSynthesis' in window)||!t.trim())return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=cfg.lang;u.rate=cfg.rate;speechSynthesis.speak(u);}
+// Message
+let msg='';const show=()=>{$('out').textContent=msg;};
+function addWord(w){msg+=(msg&&!/\s$/.test(msg)?' ':'')+w+' ';show();}
+const P=["Hello","Thank you","Please","Yes","No","I need help","I am deaf","Please write it down","Where is the toilet?","Water please","I am sorry","Call a doctor","Please speak slowly","I don’t understand"];
+P.forEach(p=>{const b=document.createElement('button');b.className='ph';b.textContent=p;b.onclick=()=>addWord(p);$('phr').appendChild(b);});
+Object.keys(L).concat([...'0123456789']).forEach(c=>{const b=document.createElement('button');b.className='k';b.textContent=c;b.title=L[c]||N[+c];b.onclick=()=>{msg+=c.toLowerCase();show();};$('keys').appendChild(b);});
+$('sp').onclick=()=>{msg+=' ';show();};$('bk').onclick=()=>{msg=msg.slice(0,-1);show();};$('cl2').onclick=()=>{msg='';show();};
+$('say').onclick=()=>{speak(msg);addLog('me',msg);};
+$('show').onclick=()=>{if(msg.trim()){big(msg);addLog('me',msg);}};
+$('sos').onclick=()=>{const t='I AM DEAF. I NEED HELP. PLEASE CALL 112.';big(t,true);speak('I am deaf. I need help. Please call emergency services.');addLog('me',t);};
+// Camera + trainable recognizer (on-device nearest-neighbour)
+const cv=document.createElement('canvas');cv.width=cv.height=24;const cx=cv.getContext('2d',{willReadFrequently:true});
+let stream,loop,SM=(ST.get('sb_sm',[])||[]).map(s=>({l:s.l,v:Float32Array.from(s.v,x=>x/1000)}));
+function frame(){const v=$('cam');if(!v.videoWidth)return null;cx.drawImage(v,0,0,24,24);const d=cx.getImageData(0,0,24,24).data,a=new Float32Array(576);let m=0;
+ for(let i=0;i<576;i++){a[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];m+=a[i];}m/=576;let n=0;for(let i=0;i<576;i++){a[i]-=m;n+=a[i]*a[i];}n=Math.sqrt(n)||1;for(let i=0;i<576;i++)a[i]/=n;return a;}
+function classify(v){if(!SM.length)return null;const sc=SM.map(s=>{let d=0;for(let i=0;i<576;i++)d+=v[i]*s.v[i];return{l:s.l,d};}).sort((a,b)=>b.d-a.d).slice(0,3);
+ const vote={};sc.forEach(s=>vote[s.l]=(vote[s.l]||0)+s.d);const l=Object.keys(vote).sort((a,b)=>vote[b]-vote[a])[0];const top=sc.filter(s=>s.l===l);return{l,c:top.reduce((x,s)=>x+s.d,0)/top.length};}
+function saveSM(){ST.set('sb_sm',SM.map(s=>({l:s.l,v:Array.from(s.v,x=>Math.round(x*1000))})));renderTrained();}
+function renderTrained(){const t=$('trained');t.innerHTML='';const c={};SM.forEach(s=>c[s.l]=(c[s.l]||0)+1);
+ Object.keys(c).forEach(l=>{const e=document.createElement('span');e.className='chip';const s=document.createElement('span');s.textContent=l+' ('+c[l]+')';const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Delete '+l);x.onclick=()=>{SM=SM.filter(q=>q.l!==l);saveSM();};e.append(s,x);t.appendChild(e);});
+ if(!SM.length)t.innerHTML='<span class="note">No signs taught yet.</span>';}
+renderTrained();
+let cand=null,cnt=0,last=null;
+function tick(){const v=frame();if(!v)return;const r=classify(v);
+ if(!r){$('seen').textContent='Camera on. Teach a sign to begin.';return;}
+ if(r.c>=.85&&r.l!=='_'){$('seen').textContent='Seeing: '+r.l+' ('+Math.round(r.c*100)+'%)';
+  if(r.l===cand)cnt++;else{cand=r.l;cnt=1;}
+  if(cnt>=4&&r.l!==last){last=r.l;addWord(r.l);if(cfg.auto)speak(r.l);}}
+ else{$('seen').textContent=r.l==='_'&&r.c>=.85?'No sign':'Not sure…';cand=null;cnt=0;if(r.l==='_'||r.c<.7)last=null;}}
+$('camBtn').onclick=async()=>{
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(loop);$('cam').style.display='none';$('camBtn').textContent='📷 Start camera';$('seen').textContent='Camera off';return;}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});$('cam').srcObject=stream;$('cam').style.display='block';$('camBtn').textContent='⏹ Stop camera';$('seen').textContent='Camera on';loop=setInterval(tick,250);}
+ catch(e){$('camnote').textContent='Camera unavailable here. Allow camera access, or open the page in its own tab.';}};
+$('cap2').onclick=()=>{const l=$('lbl').value.trim();if(!stream){$('camnote').textContent='Start the camera first.';return;}if(!l){$('lbl').focus();return;}
+ let n=0;$('cap2').disabled=true;const iv=setInterval(()=>{const v=frame();if(v){SM.push({l,v});n++;}
+  if(n>=12){clearInterval(iv);$('cap2').disabled=false;$('cap2').textContent='● Capture (hold the sign)';const k=SM.filter(s=>s.l===l);if(k.length>40){const drop=k.length-40;let d=0;SM=SM.filter(s=>!(s.l===l&&d++<drop));}saveSM();}
+  else $('cap2').textContent='Capturing '+n+'/12…';},100);};
+$('reset').onclick=()=>{SM=[];saveSM();};
+// Dictionary
+function renderDict(f){const g=$('dg');g.innerHTML='';f=(f||'').toLowerCase();
+ const all=Object.keys(D).map(k=>[k,D[k][0],D[k][1]]).concat(Object.keys(L).map(k=>[k.toLowerCase(),k,L[k]])).concat([...'0123456789'].map(k=>[k,k,N[+k]]));
+ all.filter(e=>!f||e[0].includes(f)).forEach(e=>{const d=document.createElement('div');d.className='s';d.style.width='auto';d.innerHTML='<div class="big"></div><div class="w"></div><div class="h"></div>';d.children[0].textContent=e[1];d.children[1].textContent=e[0];d.children[2].textContent=e[2];g.appendChild(d);});}
+$('q').oninput=e=>renderDict(e.target.value);renderDict();
+// PWA
+let dip;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').classList.remove('hide');});
+$('inst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice;dip=null;$('inst').classList.add('hide');};
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+build($('inp').value);
+</script></body></html>
